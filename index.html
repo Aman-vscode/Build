@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builders & Contractors</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2630;--steel:#274b6d;--hat:#f2b705;--bg:#f3f4f6;--card:#fff;--muted:#5b6672}
+*{box-sizing:border-box;margin:0}
+body{font-family:Barlow,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif;line-height:1.05}
+a{color:inherit}
+.wrap{max-width:1160px;margin:auto;padding:0 20px}
+header{position:fixed;inset:0 0 auto;z-index:10;background:rgba(28,38,48,.92);backdrop-filter:blur(6px)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;height:64px}
+.logo{font:700 1.5rem 'Barlow Condensed';color:#fff;text-decoration:none}
+nav a{color:#d7dde3;text-decoration:none;margin-left:22px;font-weight:500}
+nav a:hover{color:var(--hat)}
+.hero{min-height:100vh;display:flex;align-items:flex-end;color:#fff;padding:120px 0 70px;
+background:linear-gradient(180deg,rgba(28,38,48,.55),rgba(28,38,48,.92)),var(--hero,#274b6d) center/cover}
+.hero h1{font-size:clamp(3rem,9vw,7rem);max-width:12ch;text-wrap:balance}
+.hero p{max-width:48ch;margin:18px 0 28px;color:#d7dde3;font-size:1.15rem}
+.btn{display:inline-block;background:var(--hat);color:var(--ink);padding:13px 26px;font-weight:600;text-decoration:none;border:0;border-radius:4px;cursor:pointer;font:600 1rem Barlow}
+.btn.alt{background:transparent;color:#fff;border:2px solid #fff;margin-left:10px}
+section{padding:90px 0}
+h2{font-size:clamp(2.2rem,5vw,3.4rem);margin-bottom:26px}
+.about{display:grid;grid-template-columns:1.2fr 1fr;gap:50px}
+.about p{color:var(--muted);font-size:1.1rem;max-width:60ch}
+.services{display:grid;gap:0;border-top:3px solid var(--ink)}
+.services div{padding:16px 0;border-bottom:1px solid #cfd4da}
+.services h3{font-size:1.5rem}.services p{color:var(--muted)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.filters button{padding:8px 16px;border:2px solid var(--ink);background:none;border-radius:4px;cursor:pointer;font:500 .95rem Barlow}
+.filters button.on{background:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.card{background:var(--card);cursor:pointer;border-radius:4px;overflow:hidden;border:0;text-align:left;padding:0;font:inherit;color:inherit}
+.card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;transition:transform .4s}
+.card:hover img,.card:focus-visible img{transform:scale(1.04)}
+.card .im{overflow:hidden}
+.card .tx{padding:16px 18px 20px}
+.card h3{font-size:1.6rem}.card small{color:var(--muted)}
+.empty{color:var(--muted)}
+.contact{background:var(--ink);color:#fff}
+.contact a{color:var(--hat)}
+.contact .row{display:flex;gap:40px;flex-wrap:wrap;margin-top:20px}
+footer{background:#121a21;color:#8a96a2;text-align:center;padding:22px;font-size:.9rem}
+#modal{position:fixed;inset:0;background:rgba(10,15,20,.9);display:none;z-index:20;overflow:auto;padding:30px 16px}
+#modal.open{display:block}
+.mbox{max-width:900px;margin:auto;background:#fff;border-radius:4px;padding:22px}
+.mbox img{width:100%;margin-top:12px;border-radius:2px}
+.close{float:right;background:var(--ink);color:#fff;border:0;padding:8px 16px;cursor:pointer;border-radius:4px}
+:focus-visible{outline:3px solid var(--hat);outline-offset:2px}
+@media(max-width:760px){.about{grid-template-columns:1fr}nav a:not(:last-child){display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#" id="logo"></a>
+<nav><a href="#about">About</a><a href="#projects">Projects</a><a href="#contact">Contact</a></nav></div></header>
+
+<div class="hero" id="hero"><div class="wrap">
+<h1 id="tag"></h1><p id="sub"></p>
+<a class="btn" href="#projects">View our projects</a><a class="btn alt" id="wa" href="#">Get a free quote</a>
+</div></div>
+
+<section id="about"><div class="wrap about">
+<div><h2>About us</h2><p id="about-t"></p></div>
+<div class="services" id="services"></div>
+</div></section>
+
+<section id="projects" style="background:#e7e9ec"><div class="wrap">
+<h2>Our projects</h2>
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid"><p class="empty">Loading projects…</p></div>
+</div></section>
+
+<section class="contact" id="contact"><div class="wrap">
+<h2>Plan your project with us</h2>
+<p>Call or message us for a free site visit and estimate.</p>
+<div class="row"><div id="c-phone"></div><div id="c-mail"></div><div id="c-addr"></div></div>
+</div></section>
+<footer id="foot"></footer>
+
+<div id="modal" role="dialog" aria-modal="true"><div class="mbox"><button class="close" id="x">Close</button><div id="mc"></div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const B=window.BIZ, $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.title=B.name; $('logo').textContent=B.name; $('tag').textContent=B.tagline;
+$('sub').textContent=B.address; $('about-t').textContent=B.about;
+$('services').innerHTML=B.services.map(s=>`<div><h3>${esc(s[0])}</h3><p>${esc(s[1])}</p></div>`).join('');
+$('wa').href=`https://wa.me/${B.phone}?text=${encodeURIComponent('Hello, I want a quote for a construction project.')}`;
+$('c-phone').innerHTML=`<a href="tel:+${B.phone}">${esc(B.phoneDisplay)}</a>`;
+$('c-mail').innerHTML=`<a href="mailto:${esc(B.email)}">${esc(B.email)}</a>`;
+$('c-addr').textContent=B.address;
+$('foot').textContent=`© ${new Date().getFullYear()} ${B.name}`;
+
+let projects=[],cat='All';
+function render(){
+  const cats=['All',...new Set(projects.map(p=>p.category).filter(Boolean))];
+  $('filters').innerHTML=cats.length>2?cats.map(c=>`<button class="${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join(''):'';
+  const list=projects.filter(p=>cat==='All'||p.category===cat);
+  $('grid').innerHTML=list.length?list.map(p=>`<button class="card" data-id="${p.id}"><div class="im"><img loading="lazy" src="${esc(p.thumbnail_url)}" alt="${esc(p.title)}"></div><div class="tx"><h3>${esc(p.title)}</h3><small>${esc([p.location,p.year].filter(Boolean).join(', '))}</small></div></button>`).join(''):'<p class="empty">Projects will appear here soon.</p>';
+}
+$('filters').onclick=e=>{if(e.target.dataset.c){cat=e.target.dataset.c;render()}};
+$('grid').onclick=e=>{const c=e.target.closest('.card');if(!c)return;
+  const p=projects.find(x=>x.id===c.dataset.id);
+  $('mc').innerHTML=`<h2 style="margin:10px 0 4px">${esc(p.title)}</h2><small>${esc([p.category,p.location,p.year].filter(Boolean).join(' • '))}</small><p style="margin:10px 0;color:#5b6672">${esc(p.description)}</p>`+[p.thumbnail_url,...(p.images||[])].map(u=>`<img loading="lazy" src="${esc(u)}" alt="">`).join('');
+  $('modal').classList.add('open');};
+$('x').onclick=()=>$('modal').classList.remove('open');
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').classList.remove('open')};
+addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').classList.remove('open')});
+
+(async()=>{
+  try{
+    const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    const {data,error}=await sb.from('projects').select('*').order('created_at',{ascending:false});
+    if(error)throw error; projects=data;
+    if(data[0])$('hero').style.setProperty('--hero',`url("${data[0].thumbnail_url}")`);
+  }catch(e){console.error(e)}
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin panel</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:#f3f4f6;color:#1c2630;padding:20px}
+.box{max-width:760px;margin:20px auto;background:#fff;padding:24px;border-radius:6px}
+h1,h2{margin-bottom:14px}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:.9rem}
+input,textarea,select{width:100%;padding:10px;border:1px solid #bcc3cb;border-radius:4px;font:inherit}
+button{padding:11px 22px;background:#274b6d;color:#fff;border:0;border-radius:4px;cursor:pointer;font:600 1rem system-ui;margin-top:16px}
+button.del{background:#b3261e;margin:0;padding:7px 12px;font-size:.85rem}
+button:disabled{opacity:.5}
+.top{display:flex;justify-content:space-between;align-items:center}
+.item{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #e1e4e8}
+.item img{width:80px;height:60px;object-fit:cover;border-radius:3px}
+.item div{flex:1}
+#msg{margin-top:12px;font-weight:600}
+.prev{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.prev img{width:70px;height:56px;object-fit:cover;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="box" id="login">
+<h1>Admin login</h1>
+<label>Email</label><input id="em" type="email" autocomplete="username">
+<label>Password</label><input id="pw" type="password" autocomplete="current-password">
+<button id="go">Log in</button><p id="lerr" style="color:#b3261e;margin-top:10px"></p>
+</div>
+
+<div id="app" hidden>
+<div class="box">
+<div class="top"><h1>Add new project</h1><button id="out" style="margin:0;background:#5b6672">Log out</button></div>
+<label>Project title *</label><input id="t">
+<label>Category</label>
+<select id="c"><option>Residential</option><option>Commercial</option><option>Renovation</option><option>Interior</option></select>
+<label>Location</label><input id="l">
+<label>Year</label><input id="y" placeholder="2025">
+<label>Description</label><textarea id="d" rows="4"></textarea>
+<label>Thumbnail photo * (shown on the project card)</label><input id="th" type="file" accept="image/*">
+<label>More photos (select many)</label><input id="gl" type="file" accept="image/*" multiple>
+<div class="prev" id="pv"></div>
+<button id="save">Publish project</button><p id="msg"></p>
+</div>
+<div class="box"><h2>Existing projects</h2><div id="list"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY),$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BUCKET='project-images';
+
+function compress(file,max=1600){return new Promise(res=>{
+  const img=new Image();img.onload=()=>{
+    const r=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=img.width*r;c.height=img.height*r;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    c.toBlob(b=>res(b||file),'image/jpeg',.82)};
+  img.onerror=()=>res(file);img.src=URL.createObjectURL(file)})}
+async function upload(file){
+  const blob=await compress(file),path=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const {error}=await sb.storage.from(BUCKET).upload(path,blob,{contentType:'image/jpeg'});
+  if(error)throw error;
+  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;}
+
+async function check(){
+  const {data:{session}}=await sb.auth.getSession();
+  $('login').hidden=!!session;$('app').hidden=!session;
+  if(session)loadList();}
+$('go').onclick=async()=>{
+  const {error}=await sb.auth.signInWithPassword({email:$('em').value,password:$('pw').value});
+  $('lerr').textContent=error?error.message:'';check();};
+$('out').onclick=async()=>{await sb.auth.signOut();check();};
+
+$('gl').onchange=e=>{$('pv').innerHTML=[...e.target.files].map(f=>`<img src="${URL.createObjectURL(f)}" alt="">`).join('')};
+
+$('save').onclick=async()=>{
+  const m=$('msg'),btn=$('save'),th=$('th').files[0];
+  if(!$('t').value.trim()||!th){m.textContent='Add a title and a thumbnail photo.';return}
+  btn.disabled=true;m.textContent='Uploading photos…';
+  try{
+    const thumb=await upload(th),imgs=[];
+    for(const f of $('gl').files)imgs.push(await upload(f));
+    const {error}=await sb.from('projects').insert({title:$('t').value.trim(),category:$('c').value,location:$('l').value,year:$('y').value,description:$('d').value,thumbnail_url:thumb,images:imgs});
+    if(error)throw error;
+    m.textContent='Published. The project is now live on your website.';
+    ['t','l','y','d','th','gl'].forEach(i=>$(i).value='');$('pv').innerHTML='';loadList();
+  }catch(e){m.textContent='Error: '+e.message}
+  btn.disabled=false;};
+
+async function loadList(){
+  const {data}=await sb.from('projects').select('*').order('created_at',{ascending:false});
+  $('list').innerHTML=(data||[]).map(p=>`<div class="item"><img src="${esc(p.thumbnail_url)}" alt=""><div><b>${esc(p.title)}</b><br><small>${esc(p.category||'')} ${esc(p.location||'')}</small></div><button class="del" data-id="${p.id}">Delete</button></div>`).join('')||'<p>No projects yet.</p>';}
+$('list').onclick=async e=>{const id=e.target.dataset.id;
+  if(id&&confirm('Delete this project?')){await sb.from('projects').delete().eq('id',id);loadList();}};
+check();
+</script>
+</body>
+</html>
